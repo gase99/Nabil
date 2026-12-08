@@ -1,5 +1,5 @@
 /* NabzCoin Service Worker — offline shell (cache-first, versioned) */
-const CACHE = "nabzcoin-v2";
+const CACHE = "nabzcoin-v3";
 const CORE = [
   "./",
   "./index.html",
@@ -13,6 +13,16 @@ const CORE = [
   "./assets/icons/icon-512.png",
   "./assets/icons/maskable-512.png",
   "./assets/icons/apple-touch-icon.png",
+  "./assets/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2",
+  "./assets/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2",
+  "./assets/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2",
+  "./assets/fonts/ibm-plex-sans-arabic-latin-500-normal.woff2",
+  "./assets/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2",
+  "./assets/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2",
+  "./assets/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2",
+  "./assets/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2",
+  "./assets/fonts/ibm-plex-mono-latin-500-normal.woff2",
+  "./assets/fonts/ibm-plex-mono-latin-600-normal.woff2",
 ];
 
 self.addEventListener("install", e => {
