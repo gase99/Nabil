@@ -1,16 +1,24 @@
 /* NabzCoin — Market & Signal data (simulated live feed) */
 window.NABZ_DATA = {
   coins: [
-    { sym: "BTC", name: "بیت‌کوین", pair: "BTC/USDT", price: 98420, change24h: 2.84, volume: "28.4B", seed: 11 },
-    { sym: "ETH", name: "اتریوم", pair: "ETH/USDT", price: 3615.40, change24h: 1.92, volume: "14.1B", seed: 23 },
-    { sym: "SOL", name: "سولانا", pair: "SOL/USDT", price: 214.68, change24h: -1.35, volume: "3.2B", seed: 37 },
-    { sym: "BNB", name: "بایننس کوین", pair: "BNB/USDT", price: 692.15, change24h: 0.74, volume: "1.8B", seed: 41 },
-    { sym: "XRP", name: "ریپل", pair: "XRP/USDT", price: 2.41, change24h: -2.18, volume: "2.6B", seed: 53 },
-    { sym: "DOGE", name: "دوج‌کوین", pair: "DOGE/USDT", price: 0.3842, change24h: 5.61, volume: "1.9B", seed: 67 },
-    { sym: "ADA", name: "کاردانو", pair: "ADA/USDT", price: 1.024, change24h: -0.86, volume: "890M", seed: 71 },
-    { sym: "AVAX", name: "آوالانچ", pair: "AVAX/USDT", price: 42.37, change24h: 3.12, volume: "620M", seed: 83 },
-    { sym: "LINK", name: "چین‌لینک", pair: "LINK/USDT", price: 22.84, change24h: 1.08, volume: "540M", seed: 89 },
-    { sym: "TON", name: "تون‌کوین", pair: "TON/USDT", price: 5.62, change24h: -1.94, volume: "310M", seed: 97 },
+    { sym: "BTC", name: "بیت‌کوین", pair: "BTC/USDT", price: 98420, change24h: 2.84, volume: "28.4B", seed: 11, high24: 99850, low24: 95210 },
+    { sym: "ETH", name: "اتریوم", pair: "ETH/USDT", price: 3615.40, change24h: 1.92, volume: "14.1B", seed: 23, high24: 3712, low24: 3498 },
+    { sym: "SOL", name: "سولانا", pair: "SOL/USDT", price: 214.68, change24h: -1.35, volume: "3.2B", seed: 37, high24: 228.40, low24: 208.15 },
+    { sym: "BNB", name: "بایننس کوین", pair: "BNB/USDT", price: 692.15, change24h: 0.74, volume: "1.8B", seed: 41, high24: 708.30, low24: 678.90 },
+    { sym: "XRP", name: "ریپل", pair: "XRP/USDT", price: 2.41, change24h: -2.18, volume: "2.6B", seed: 53, high24: 2.56, low24: 2.33 },
+    { sym: "DOGE", name: "دوج‌کوین", pair: "DOGE/USDT", price: 0.3842, change24h: 5.61, volume: "1.9B", seed: 67, high24: 0.398, low24: 0.352 },
+    { sym: "ADA", name: "کاردانو", pair: "ADA/USDT", price: 1.024, change24h: -0.86, volume: "890M", seed: 71, high24: 1.089, low24: 0.991 },
+    { sym: "AVAX", name: "آوالانچ", pair: "AVAX/USDT", price: 42.37, change24h: 3.12, volume: "620M", seed: 83, high24: 44.10, low24: 40.25 },
+    { sym: "LINK", name: "چین‌لینک", pair: "LINK/USDT", price: 22.84, change24h: 1.08, volume: "540M", seed: 89, high24: 23.65, low24: 21.98 },
+    { sym: "TON", name: "تون‌کوین", pair: "TON/USDT", price: 5.62, change24h: -1.94, volume: "310M", seed: 97, high24: 5.94, low24: 5.41 },
+  ],
+  closedSignals: [
+    { sym: "BTC", pair: "BTC/USDT", dir: "buy", entry: 94200, exit: 97500, pnl: 3.50, result: "هدف ۱ محقق شد", hoursAgo: 6 },
+    { sym: "ETH", pair: "ETH/USDT", dir: "buy", entry: 3380, exit: 3560, pnl: 5.33, result: "هدف ۱ محقق شد", hoursAgo: 11 },
+    { sym: "SOL", pair: "SOL/USDT", dir: "sell", entry: 226.40, exit: 218.50, pnl: 3.49, result: "هدف ۱ محقق شد", hoursAgo: 19 },
+    { sym: "XRP", pair: "XRP/USDT", dir: "buy", entry: 2.52, exit: 2.44, pnl: -3.17, result: "حد ضرر خورد", hoursAgo: 26 },
+    { sym: "DOGE", pair: "DOGE/USDT", dir: "buy", entry: 0.341, exit: 0.372, pnl: 9.09, result: "هدف ۲ محقق شد", hoursAgo: 34 },
+    { sym: "ADA", pair: "ADA/USDT", dir: "sell", entry: 1.08, exit: 1.024, pnl: 5.19, result: "هدف ۱ محقق شد", hoursAgo: 48 },
   ],
   signals: [
     {

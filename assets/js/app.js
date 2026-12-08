@@ -1,6 +1,6 @@
 /* NabzCoin — App logic: tabs, filters, live ticker, sheet, alerts, saved */
 (() => {
-  const { coins, signals } = window.NABZ_DATA;
+  const { coins, signals, closedSignals } = window.NABZ_DATA;
   const FA = "۰۱۲۳۴۵۶۷۸۹";
   const faNum = n => String(n).replace(/\d/g, d => FA[d]);
   const fmtPrice = p => {
@@ -17,12 +17,13 @@
     saved: new Set(), alerts: new Map(), watched: new Set(["BTC", "ETH"]),
     prices: Object.fromEntries(coins.map(c => [c.sym, c.price])),
     changes: Object.fromEntries(coins.map(c => [c.sym, c.change24h])),
+    coinSym: null, timeframe: "4h", welcomeSeen: false,
   };
   try {
     const raw = localStorage.getItem("nabz-state");
-    if (raw) { const s = JSON.parse(raw); state.saved = new Set(s.saved || []); state.watched = new Set(s.watched || ["BTC", "ETH"]); if (s.theme) document.documentElement.dataset.theme = s.theme; }
+    if (raw) { const s = JSON.parse(raw); state.saved = new Set(s.saved || []); state.watched = new Set(s.watched || ["BTC", "ETH"]); state.welcomeSeen = !!s.welcomeSeen; if (s.theme) document.documentElement.dataset.theme = s.theme; }
   } catch (e) {}
-  const persist = () => { try { localStorage.setItem("nabz-state", JSON.stringify({ saved: [...state.saved], watched: [...state.watched], theme: document.documentElement.dataset.theme || "light" })); } catch (e) {} };
+  const persist = () => { try { localStorage.setItem("nabz-state", JSON.stringify({ saved: [...state.saved], watched: [...state.watched], theme: document.documentElement.dataset.theme || "light", welcomeSeen: state.welcomeSeen })); } catch (e) {} };
 
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
@@ -146,12 +147,14 @@
         <div class="coin-avatar" style="width:36px;height:36px;font-size:11px">${a.sym.slice(0, 3)}</div>
         <div class="grow">
           <div class="label-lg mono" style="font-size:13px">${a.pair}</div>
-          <div class="body-sm muted">${a.dir === "buy" ? "هشدار خرید" : "هشدار فروش"} · هدف <span class="mono">${fmtPrice(a.target1)}</span></div>
+          <div class="body-sm muted">${a.custom
+            ? (a.cond === "above" ? "رسیدن به قیمت یا بالاتر" : "رسیدن به قیمت یا پایین‌تر") + " · " + fmtPrice(a.target1)
+            : (a.dir === "buy" ? "هشدار خرید" : "هشدار فروش") + " · هدف " + fmtPrice(a.target1)}</div>
         </div>
         <button class="switch ${a.on ? "on" : ""}" data-alert-toggle="${a.id}" aria-label="روشن/خاموش"></button>
         <button class="button-icon" data-alert-del="${a.id}" aria-label="حذف هشدار">${ICON.trash}</button>
       </div>`).join("")
-      : `<div class="empty-state"><div class="big">🔔</div><p>هشداری فعال نیست.<br>از بخش سیگنال‌ها، هشدار بسازید.</p></div>`;
+      : `<div class="empty-state"><div class="big">🔔</div><p>هشداری فعال نیست.<br>از فرم بالا یا بخش سیگنال‌ها، هشدار بسازید.</p></div>`;
     const onCount = items.filter(a => a.on).length;
     const badge = $("#alert-badge");
     badge.textContent = faNum(onCount); badge.style.display = onCount ? "grid" : "none";
@@ -170,6 +173,30 @@
       const chg = state.changes[c.sym];
       return `<span class="ticker-item"><span class="sym mono">${c.sym}</span><span class="mono" data-price-for="${c.sym}">${fmtPrice(state.prices[c.sym])}</span><span class="chg ${chg >= 0 ? "up" : "down"}" data-chg-for="${c.sym}">${fmtChg(chg)}</span></span>`;
     }).join("");
+  }
+
+  /* ---------- Home stats + performance ---------- */
+  function renderStats() {
+    const wins = closedSignals.filter(s => s.pnl > 0).length;
+    const winRate = Math.round((wins / closedSignals.length) * 100);
+    const avgConf = Math.round(signals.reduce((a, s) => a + s.confidence, 0) / signals.length);
+    const activeAlerts = [...state.alerts.values()].filter(a => a.on).length;
+    $("#stats-grid").innerHTML = `
+      <div class="stat-cell"><div class="sk">نرخ برد سیگنال‌ها</div><div class="sv bullish">${faNum(winRate)}٪</div></div>
+      <div class="stat-cell"><div class="sk">سیگنال‌های امروز</div><div class="sv">${faNum(signals.length)}</div></div>
+      <div class="stat-cell"><div class="sk">میانگین اطمینان</div><div class="sv gold">${faNum(avgConf)}٪</div></div>
+      <div class="stat-cell"><div class="sk">هشدارهای فعال</div><div class="sv">${faNum(activeAlerts)}</div></div>`;
+  }
+  function renderPerformance() {
+    $("#performance-list").innerHTML = closedSignals.map(s => `
+      <div class="perf-row">
+        <span class="dir-badge ${s.dir === "buy" ? "buy" : "sell"}">${s.dir === "buy" ? ICON.up : ICON.down}</span>
+        <div class="grow">
+          <div class="label-lg mono" style="font-size:13px">${s.pair}</div>
+          <div class="body-sm muted">${s.result} · ${faNum(s.hoursAgo)} ساعت پیش</div>
+        </div>
+        <span class="pnl-chip ${s.pnl >= 0 ? "up" : "down"}">${fmtChg(s.pnl)}</span>
+      </div>`).join("");
   }
 
   /* ---------- Bottom sheet ---------- */
@@ -238,6 +265,100 @@
   }
   function closeSheet() { $("#sheet-backdrop").classList.remove("open"); $("#sheet").classList.remove("open"); }
 
+  /* ---------- Coin detail view ---------- */
+  const TF_LABEL = { "1h": "۱ ساعته", "4h": "۴ ساعته", "1d": "۱ روزه" };
+  const TF_SEED = { "1h": 5, "4h": 11, "1d": 23 };
+  function orderBook(price) {
+    const rows = [];
+    for (let i = 5; i >= 1; i--) rows.push({ side: "ask", p: price * (1 + i * 0.0006), amt: (Math.random() * 2 + 0.2), total: 0 });
+    for (let i = 1; i <= 5; i++) rows.push({ side: "bid", p: price * (1 - i * 0.0006), amt: (Math.random() * 2 + 0.2), total: 0 });
+    let cum = 0; rows.forEach(r => { cum += r.amt; r.total = cum; });
+    const max = cum;
+    return { rows, max };
+  }
+  function openCoin(sym) {
+    state.coinSym = sym;
+    $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-coin"));
+    $$(".nav-item").forEach(n => n.classList.remove("active"));
+    renderCoinDetail();
+    window.scrollTo({ top: 0 });
+  }
+  function renderCoinDetail() {
+    const c = coins.find(x => x.sym === state.coinSym);
+    if (!c) return;
+    const price = state.prices[c.sym], chg = state.changes[c.sym];
+    const sig = signals.find(s => s.sym === c.sym);
+    const { rows, max } = orderBook(price);
+    const obRow = r => `
+      <div class="ob-row ${r.side}">
+        <span class="ob-bg" style="width:${(r.total / max) * 100}%"></span>
+        <span style="color:${r.side === "ask" ? "var(--bearish)" : "var(--bullish)"}">${fmtPrice(r.p)}</span>
+        <span>${r.amt.toFixed(3)}</span><span>${r.total.toFixed(3)}</span>
+      </div>`;
+    $("#coin-detail").innerHTML = `
+      <div class="coin-hero">
+        <div class="coin-id">
+          <div class="coin-avatar">${c.sym.slice(0, 3)}</div>
+          <div>
+            <div class="label-lg mono">${c.pair}</div>
+            <div class="body-sm muted">${c.name}</div>
+          </div>
+          ${sig ? `<span class="dir-badge ${sig.dir === "buy" ? "buy" : "sell"}" style="margin-inline-start:auto">${sig.dir === "buy" ? ICON.up : ICON.down} سیگنال ${sig.dir === "buy" ? "خرید" : "فروش"}</span>` : ""}
+        </div>
+        <div class="price-row">
+          <span class="mono-lg price-val" data-price-for="${c.sym}">${fmtPrice(price)}</span>
+          <span class="chg-pill ${chg >= 0 ? "up" : "down"}">${chg >= 0 ? ICON.up : ICON.down}<span data-chg-for="${c.sym}">${fmtChg(chg)}</span></span>
+        </div>
+        <div class="tf-row">
+          ${Object.keys(TF_LABEL).map(tf => `<button class="tf-chip ${state.timeframe === tf ? "active" : ""}" data-tf="${tf}">${TF_LABEL[tf]}</button>`).join("")}
+        </div>
+        <canvas class="big-chart" id="coin-chart" style="margin-top:12px"></canvas>
+      </div>
+      <div class="stats-4">
+        <div class="level-cell"><div class="lk">سقف ۲۴ ساعته</div><div class="lv t-up">${fmtPrice(c.high24)}</div></div>
+        <div class="level-cell"><div class="lk">کف ۲۴ ساعته</div><div class="lv t-down">${fmtPrice(c.low24)}</div></div>
+        <div class="level-cell"><div class="lk">حجم ۲۴ ساعته</div><div class="lv">$${c.volume}</div></div>
+        <div class="level-cell"><div class="lk">تغییر ۲۴ ساعته</div><div class="lv ${chg >= 0 ? "t-up" : "t-down"}">${fmtChg(chg)}</div></div>
+      </div>
+      <div class="section-head"><h2 class="section-title">دفتر سفارش</h2><span class="body-sm muted">شبیه‌سازی لحظه‌ای</span></div>
+      <div class="orderbook">
+        <div class="ob-head"><span>قیمت</span><span>مقدار</span><span>جمع</span></div>
+        ${rows.map(obRow).join("")}
+      </div>
+      <div class="profile-card">
+        <div class="title-md" style="margin-bottom:10px">ماشین‌حساب حجم معامله (بر اساس ریسک)</div>
+        <div class="form-row"><label class="form-label">سرمایه (دلار)</label><input class="form-input mono" id="calc-capital" type="number" min="0" value="1000"></div>
+        <div class="form-row"><label class="form-label">ریسک هر معامله (٪)</label><input class="form-input mono" id="calc-risk" type="number" min="0" max="100" value="2"></div>
+        <div class="form-row"><label class="form-label">قیمت ورود</label><input class="form-input mono" id="calc-entry" type="number" min="0" step="any" value="${price.toFixed(price < 1 ? 4 : 2)}"></div>
+        <div class="form-row"><label class="form-label">حد ضرر</label><input class="form-input mono" id="calc-sl" type="number" min="0" step="any" value="${sig ? sig.stopLoss : (price * 0.97).toFixed(price < 1 ? 4 : 2)}"></div>
+        <div class="calc-result" id="calc-result"></div>
+      </div>
+      ${sig ? `<button class="button-primary button-block" id="coin-open-signal" style="margin-bottom:12px">${ICON.chart} مشاهده تحلیل سیگنال</button>` : ""}
+      <button class="button-secondary button-block" id="coin-alert" style="margin-bottom:12px">${ICON.bell} ساخت هشدار قیمت برای ${c.sym}</button>`;
+    requestAnimationFrame(() => {
+      window.NABZ_CHARTS.candlestick($("#coin-chart"), c.seed * TF_SEED[state.timeframe], price, sig ? { entry: sig.entry, tp: sig.target1, sl: sig.stopLoss } : null);
+    });
+    $$("#coin-detail [data-tf]").forEach(b => b.onclick = () => { state.timeframe = b.dataset.tf; renderCoinDetail(); });
+    const calc = () => {
+      const cap = parseFloat($("#calc-capital").value), risk = parseFloat($("#calc-risk").value);
+      const entry = parseFloat($("#calc-entry").value), sl = parseFloat($("#calc-sl").value);
+      const out = $("#calc-result");
+      if (!(cap > 0 && risk > 0 && entry > 0 && sl > 0 && entry !== sl)) { out.innerHTML = `<p class="body-sm muted" style="grid-column:1/-1">مقادیر معتبر وارد کنید.</p>`; return; }
+      const riskAmt = cap * risk / 100, perUnit = Math.abs(entry - sl);
+      const qty = riskAmt / perUnit, posVal = qty * entry;
+      out.innerHTML = `
+        <div class="level-cell"><div class="lk">مقدار ریسک (دلار)</div><div class="lv">$${riskAmt.toFixed(2)}</div></div>
+        <div class="level-cell"><div class="lk">حجم معامله</div><div class="lv">${qty.toFixed(qty < 1 ? 4 : 3)} ${c.sym}</div></div>
+        <div class="level-cell"><div class="lk">ارزش پوزیشن</div><div class="lv">$${posVal.toFixed(2)}</div></div>
+        <div class="level-cell"><div class="lk">ریسک هر واحد</div><div class="lv">$${perUnit.toFixed(price < 1 ? 4 : 2)}</div></div>`;
+    };
+    ["calc-capital", "calc-risk", "calc-entry", "calc-sl"].forEach(id => $("#" + id).addEventListener("input", calc));
+    calc();
+    const os = $("#coin-open-signal"); if (os) os.onclick = () => openSheet(sig);
+    $("#coin-alert").onclick = () => { switchTab("alerts"); $("#alert-coin").value = c.sym; $("#alert-price").value = price.toFixed(price < 1 ? 4 : 2); $("#alert-price").focus(); };
+  }
+  $("#coin-back").addEventListener("click", () => switchTab("market"));
+
   /* ---------- Actions ---------- */
   function toggleSave(s) {
     if (state.saved.has(s.id)) { state.saved.delete(s.id); toast("از ذخیره‌ها حذف شد"); }
@@ -247,7 +368,7 @@
   function toggleAlert(s) {
     if (state.alerts.has(s.id)) { state.alerts.delete(s.id); toast("هشدار غیرفعال شد"); }
     else { state.alerts.set(s.id, { id: s.id, sym: s.sym, pair: s.pair, dir: s.dir, target1: s.target1, on: true }); toast("هشدار فعال شد"); }
-    renderSignals(); renderAlerts();
+    renderSignals(); renderAlerts(); renderStats();
   }
 
   document.addEventListener("click", e => {
@@ -267,15 +388,11 @@
       return;
     }
     const mRow = e.target.closest(".market-row");
-    if (mRow) {
-      const s = signals.find(x => x.sym === mRow.dataset.sym);
-      if (s) openSheet(s); else toast("سیگنالی برای این ارز ثبت نشده است");
-      return;
-    }
+    if (mRow) { openCoin(mRow.dataset.sym); return; }
     const at = e.target.closest("[data-alert-toggle]");
     if (at) { const a = state.alerts.get(at.dataset.alertToggle); a.on = !a.on; renderAlerts(); return; }
     const ad = e.target.closest("[data-alert-del]");
-    if (ad) { state.alerts.delete(ad.dataset.alertDel); renderSignals(); renderAlerts(); toast("هشدار حذف شد"); return; }
+    if (ad) { state.alerts.delete(ad.dataset.alertDel); renderSignals(); renderAlerts(); renderStats(); toast("هشدار حذف شد"); return; }
     const nav = e.target.closest(".nav-item");
     if (nav) { switchTab(nav.dataset.tab); return; }
     const chip = e.target.closest(".chip-action");
@@ -314,7 +431,75 @@
   }
   $("#theme-btn").addEventListener("click", toggleTheme);
   $("#theme-switch").addEventListener("click", toggleTheme);
-  $("#notif-switch").addEventListener("click", e => { e.currentTarget.classList.toggle("on"); toast(e.currentTarget.classList.contains("on") ? "اعلان‌ها روشن شد" : "اعلان‌ها خاموش شد"); });
+
+  /* ---------- Custom price alerts ---------- */
+  $("#alert-coin").innerHTML = coins.map(c => `<option value="${c.sym}">${c.pair} — ${c.name}</option>`).join("");
+  $("#alert-create").addEventListener("click", () => {
+    const sym = $("#alert-coin").value;
+    const price = parseFloat($("#alert-price").value);
+    const cond = $("#alert-cond").value;
+    if (!(price > 0)) { toast("قیمت هدف معتبر وارد کنید"); return; }
+    const c = coins.find(x => x.sym === sym);
+    const id = "custom-" + sym + "-" + Date.now();
+    state.alerts.set(id, { id, sym, pair: c.pair, dir: cond === "above" ? "buy" : "sell", target1: price, on: true, custom: true, cond });
+    $("#alert-price").value = "";
+    renderAlerts(); renderStats(); toast("هشدار قیمت فعال شد");
+  });
+  function checkAlerts() {
+    state.alerts.forEach(a => {
+      if (!a.on) return;
+      const p = state.prices[a.sym];
+      const hit = a.custom
+        ? (a.cond === "above" ? p >= a.target1 : p <= a.target1)
+        : (a.dir === "buy" ? p >= a.target1 : p <= a.target1);
+      if (hit) {
+        a.on = false;
+        const msg = `هشدار رسید: ${a.pair} به ${fmtPrice(p)} رسید`;
+        toast(msg);
+        if ("Notification" in window && Notification.permission === "granted") {
+          try { new Notification("نبض‌کوین", { body: msg, icon: "assets/icons/icon-192.png" }); } catch (e) {}
+        }
+        renderAlerts(); renderStats();
+      }
+    });
+  }
+
+  /* ---------- Welcome + PWA install ---------- */
+  if (!state.welcomeSeen) $("#welcome-card").style.display = "block";
+  $("#welcome-dismiss").addEventListener("click", () => {
+    state.welcomeSeen = true; persist(); $("#welcome-card").style.display = "none";
+  });
+  let deferredInstall = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferredInstall = e;
+    $("#install-banner").style.display = "block";
+    $("#welcome-install").style.display = "inline-flex";
+  });
+  async function doInstall() {
+    if (!deferredInstall) { toast("از منوی کروم: «نصب برنامه» را بزنید"); return; }
+    deferredInstall.prompt();
+    const { outcome } = await deferredInstall.userChoice;
+    if (outcome === "accepted") toast("نبض‌کوین نصب شد 🎉");
+    deferredInstall = null; $("#install-banner").style.display = "none";
+  }
+  $("#install-btn").addEventListener("click", doInstall);
+  $("#welcome-install").addEventListener("click", doInstall);
+  window.addEventListener("appinstalled", () => { $("#install-banner").style.display = "none"; toast("نبض‌کوین نصب شد 🎉"); });
+
+  /* ---------- Share + notifications ---------- */
+  $("#share-btn").addEventListener("click", async () => {
+    const data = { title: "نبض‌کوین", text: "تحلیل بازار و سیگنال‌های خرید و فروش ارز دیجیتال", url: location.href };
+    if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
+    else { try { await navigator.clipboard.writeText(location.href); toast("لینک کپی شد"); } catch (e) { toast("اشتراک‌گذاری پشتیبانی نمی‌شود"); } }
+  });
+  $("#notif-switch").addEventListener("click", async e => {
+    const el = e.currentTarget;
+    if (!el.classList.contains("on") && "Notification" in window && Notification.permission === "default") {
+      try { await Notification.requestPermission(); } catch (err) {}
+    }
+    el.classList.toggle("on");
+    toast(el.classList.contains("on") ? "اعلان‌ها روشن شد" : "اعلان‌ها خاموش شد");
+  });
 
   /* ---------- Live simulated ticker ---------- */
   setInterval(() => {
@@ -330,8 +515,9 @@
       });
       document.querySelectorAll(`[data-chg-for="${c.sym}"]`).forEach(x => x.textContent = fmtChg(state.changes[c.sym]));
     });
+    checkAlerts();
   }, 3000);
 
   /* ---------- Init ---------- */
-  renderTicker(); renderSignals(); renderMarket(); renderAlerts(); renderSaved(); syncThemeBtn();
+  renderTicker(); renderSignals(); renderMarket(); renderAlerts(); renderSaved(); renderStats(); renderPerformance(); syncThemeBtn();
 })();

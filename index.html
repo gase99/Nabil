@@ -4,8 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="نبض‌کوین">
   <title>نبض‌کوین | سیگنال‌های خرید و فروش ارز دیجیتال</title>
   <meta name="description" content="نبض‌کوین — تحلیل بازار و سیگنال‌های خرید و فروش ارزهای دیجیتال">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -39,6 +46,35 @@
       <p class="body-md muted" style="margin-top:4px">تحلیل لحظه‌ای بازار · ورود، هدف و حد ضرر مشخص</p>
     </section>
 
+    <!-- Welcome (dismissible, first visit) -->
+    <section class="section" id="welcome-card" style="display:none">
+      <div class="card-elevated" style="border-color:var(--gold-accent)">
+        <div class="title-md">به نبض‌کوین خوش آمدید 👋</div>
+        <p class="body-md muted" style="margin-top:4px">سیگنال‌های خرید و فروش با درصد اطمینان، ورود، هدف و حد ضرر. برای جزئیات هر سیگنال روی «مشاهده تحلیل» بزنید.</p>
+        <div class="signal-actions">
+          <button class="button-primary" id="welcome-dismiss">شروع</button>
+          <button class="button-secondary" id="welcome-install" style="display:none">نصب اپلیکیشن</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install banner (shown when PWA install is available) -->
+    <section class="section" id="install-banner" style="display:none">
+      <div class="card-elevated" style="border-color:var(--gold-accent);display:flex;align-items:center;gap:12px">
+        <img src="assets/icons/icon-192.png" alt="آیکون نبض‌کوین" width="48" height="48" style="border-radius:12px">
+        <div style="flex:1">
+          <div class="label-lg">نبض‌کوین را نصب کنید</div>
+          <div class="body-sm muted">دسترسی سریع‌تر و تجربه تمام‌صفحه روی اندروید</div>
+        </div>
+        <button class="button-primary" id="install-btn">نصب</button>
+      </div>
+    </section>
+
+    <!-- Market stats strip -->
+    <section class="section">
+      <div class="stats-grid" id="stats-grid"></div>
+    </section>
+
     <section class="section">
       <div class="chip-row" role="tablist" aria-label="فیلتر سیگنال‌ها">
         <button class="chip-action active" data-filter="all">همه سیگنال‌ها</button>
@@ -47,6 +83,15 @@
         <button class="chip-action" data-filter="featured">سیگنال ویژه</button>
       </div>
       <div id="signal-list"></div>
+    </section>
+
+    <!-- Closed-signal performance -->
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">عملکرد سیگنال‌های بسته‌شده</h2>
+        <span class="body-sm muted">۷ روز اخیر</span>
+      </div>
+      <div id="performance-list"></div>
     </section>
   </main>
 
@@ -66,7 +111,37 @@
   <main class="view" id="view-alerts">
     <section class="section">
       <h1 class="headline-sm" style="margin-bottom:12px">هشدارهای فعال</h1>
+      <div class="profile-card">
+        <div class="title-md" style="margin-bottom:10px">ساخت هشدار قیمت</div>
+        <div class="form-row">
+          <label class="form-label" for="alert-coin">ارز</label>
+          <select class="form-input" id="alert-coin"></select>
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="alert-price">قیمت هدف (دلار)</label>
+          <input class="form-input mono" id="alert-price" type="number" inputmode="decimal" min="0" step="any" placeholder="مثلاً 100000">
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="alert-cond">شرط فعال‌سازی</label>
+          <select class="form-input" id="alert-cond">
+            <option value="above">رسیدن به قیمت یا بالاتر</option>
+            <option value="below">رسیدن به قیمت یا پایین‌تر</option>
+          </select>
+        </div>
+        <button class="button-primary button-block" id="alert-create" style="margin-top:6px">فعال‌سازی هشدار</button>
+      </div>
       <div id="alert-list"></div>
+    </section>
+  </main>
+
+  <!-- ===== COIN DETAIL ===== -->
+  <main class="view" id="view-coin">
+    <section class="section">
+      <button class="button-secondary button-with-icon" id="coin-back" style="margin-bottom:12px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M9 6l6 6-6 6"/></svg>
+        بازگشت به بازار
+      </button>
+      <div id="coin-detail"></div>
     </section>
   </main>
 
@@ -103,6 +178,14 @@
         <div class="setting-row">
           <div><div class="label-lg">زبان و جهت</div><div class="body-sm muted">فارسی · راست‌به‌چپ</div></div>
           <span class="ind-badge"><span class="v">fa-IR</span></span>
+        </div>
+        <div class="setting-row">
+          <div><div class="label-lg">اشتراک‌گذاری اپ</div><div class="body-sm muted">ارسال لینک نبض‌کوین برای دوستان</div></div>
+          <button class="button-secondary" id="share-btn">اشتراک</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="label-lg">نسخه</div><div class="body-sm muted">نبض‌کوین ۱٫۱٫۰ · PWA + اندروید</div></div>
+          <span class="ind-badge"><span class="v">v1.1.0</span></span>
         </div>
       </div>
       <p class="disclaimer">نبض‌کوین یک ابزار تحلیل بازار است و توصیه سرمایه‌گذاری ارائه نمی‌دهد.<br>معاملات ارز دیجیتال ریسک بالایی دارد؛ پیش از هر تصمیم، مدیریت ریسک را رعایت کنید.</p>
@@ -155,6 +238,11 @@
   };
   document.querySelectorAll("[data-icon]").forEach(el => el.innerHTML = ICONS[el.dataset.icon]);
   document.getElementById("search-icon").innerHTML = ICONS.search;
+
+  // Service worker (offline shell) — only on http(s), not file://
+  if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 </script>
 </body>
 </html>
