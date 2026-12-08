@@ -1,0 +1,118 @@
+/* NabzCoin Design Tokens — generated from DESIGN_SYSTEM.md */
+:root {
+  --gold-accent: #CA8A04;
+  --gold-container: #FEF9C3;
+  --on-gold-container: #713F12;
+  --bullish: #15803D;
+  --on-bullish: #FFFFFF;
+  --bullish-container: #DCFCE7;
+  --on-bullish-container: #14532D;
+  --bearish: #B91C1C;
+  --on-bearish: #FFFFFF;
+  --bearish-container: #FEE2E2;
+  --on-bearish-container: #7F1D1D;
+
+  /* Light */
+  --primary: #111827;
+  --on-primary: #FFFFFF;
+  --primary-container: #141B2B;
+  --on-primary-container: #DCE2F7;
+  --secondary: #805600;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #FFEEDB;
+  --on-secondary-container: #614000;
+  --tertiary: #3D2E18;
+  --on-tertiary: #FFFFFF;
+  --tertiary-container: #F9DEBF;
+  --on-tertiary-container: #261906;
+  --error: #BA1A1A;
+  --on-error: #FFFFFF;
+  --error-container: #FFDAD6;
+  --on-error-container: #93000A;
+  --background: #FCF8FA;
+  --on-background: #1B1B1D;
+  --surface: #FFFFFF;
+  --surface-dim: #DCD9DB;
+  --surface-bright: #FCF8FA;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F6F3F4;
+  --surface-container: #F0EDEE;
+  --surface-container-high: #EAE7E9;
+  --surface-container-highest: #E5E2E3;
+  --on-surface: #1B1B1D;
+  --surface-variant: #E2E2E9;
+  --on-surface-variant: #45464C;
+  --outline: #76777D;
+  --outline-variant: #C6C6CD;
+  --inverse-surface: #303031;
+  --inverse-on-surface: #F3F0F1;
+  --inverse-primary: #C0C6DB;
+
+  /* Spacing */
+  --gutter-xs: 4px;
+  --gutter-sm: 8px;
+  --gutter-md: 16px;
+  --gutter-lg: 24px;
+  --gutter-xl: 32px;
+  --section: 24px;
+  --page-margin: 16px;
+
+  /* Shapes */
+  --rounded-sm: 4px;
+  --rounded: 8px;
+  --rounded-md: 12px;
+  --rounded-lg: 16px;
+  --rounded-xl: 20px;
+  --rounded-full: 9999px;
+
+  /* Motion */
+  --motion-state: 100ms ease-out;
+  --motion-enter: 220ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-exit: 150ms cubic-bezier(0.3, 0, 1, 1);
+
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+[data-theme="dark"] {
+  --primary: #C0C6DB;
+  --on-primary: #293040;
+  --primary-container: #111827;
+  --on-primary-container: #DCE2F7;
+  --secondary: #FFBA46;
+  --on-secondary: #442C00;
+  --secondary-container: #614000;
+  --on-secondary-container: #FFEEDB;
+  --tertiary: #DCC2A4;
+  --on-tertiary: #3D2E18;
+  --tertiary-container: #231604;
+  --on-tertiary-container: #F9DEBF;
+  --error: #FFB4AB;
+  --on-error: #690005;
+  --error-container: #93000A;
+  --on-error-container: #FFDAD6;
+  --background: #131314;
+  --on-background: #E5E2E3;
+  --surface: #131314;
+  --surface-dim: #131314;
+  --surface-bright: #39393A;
+  --surface-container-lowest: #0E0E0F;
+  --surface-container-low: #1B1B1D;
+  --surface-container: #1F1F21;
+  --surface-container-high: #2A2A2B;
+  --surface-container-highest: #353436;
+  --on-surface: #E5E2E3;
+  --surface-variant: #45464C;
+  --on-surface-variant: #C6C6CD;
+  --outline: #909097;
+  --outline-variant: #45464C;
+  --inverse-surface: #E5E2E3;
+  --inverse-on-surface: #303031;
+  --inverse-primary: #575E70;
+  --gold-container: #3A2E05;
+  --on-gold-container: #FDE68A;
+  --bullish-container: #052E16;
+  --on-bullish-container: #BBF7D0;
+  --bearish-container: #450A0A;
+  --on-bearish-container: #FECACA;
+}
