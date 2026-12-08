@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nabz_ink">#111827</color>
+    <color name="nabz_background">#FCF8FA</color>
+    <color name="nabz_surface">#FFFFFF</color>
+    <color name="nabz_gold">#CA8A04</color>
+</resources>

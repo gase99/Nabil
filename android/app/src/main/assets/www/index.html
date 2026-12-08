@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="نبض‌کوین">
+  <title>نبض‌کوین | سیگنال‌های خرید و فروش ارز دیجیتال</title>
+  <meta name="description" content="نبض‌کوین — تحلیل بازار و سیگنال‌های خرید و فروش ارزهای دیجیتال">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <!-- Fonts are self-hosted in assets/fonts/ — zero external requests after install -->
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">ن</div>
+      <div>
+        <div class="brand-name">نبض‌کوین</div>
+        <div class="brand-sub"><span class="live-dot"></span> بازار زنده · به‌روزرسانی لحظه‌ای</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="theme-btn" aria-label="تغییر تم">
+      <span id="theme-icon"></span>
+    </button>
+  </header>
+
+  <!-- Live ticker strip -->
+  <div class="ticker-strip" id="ticker-strip" aria-label="قیمت‌های زنده"></div>
+
+  <!-- ===== HOME ===== -->
+  <main class="view active" id="view-home">
+    <section class="section">
+      <h1 class="display-lg">سیگنال‌های امروز</h1>
+      <p class="body-md muted" style="margin-top:4px">تحلیل لحظه‌ای بازار · ورود، هدف و حد ضرر مشخص</p>
+    </section>
+
+    <!-- Welcome (dismissible, first visit) -->
+    <section class="section" id="welcome-card" style="display:none">
+      <div class="card-elevated" style="border-color:var(--gold-accent)">
+        <div class="title-md">به نبض‌کوین خوش آمدید 👋</div>
+        <p class="body-md muted" style="margin-top:4px">سیگنال‌های خرید و فروش با درصد اطمینان، ورود، هدف و حد ضرر. برای جزئیات هر سیگنال روی «مشاهده تحلیل» بزنید.</p>
+        <div class="signal-actions">
+          <button class="button-primary" id="welcome-dismiss">شروع</button>
+          <button class="button-secondary" id="welcome-install" style="display:none">نصب اپلیکیشن</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install banner (shown when PWA install is available) -->
+    <section class="section" id="install-banner" style="display:none">
+      <div class="card-elevated" style="border-color:var(--gold-accent);display:flex;align-items:center;gap:12px">
+        <img src="assets/icons/icon-192.png" alt="آیکون نبض‌کوین" width="48" height="48" style="border-radius:12px">
+        <div style="flex:1">
+          <div class="label-lg">نبض‌کوین را نصب کنید</div>
+          <div class="body-sm muted">دسترسی سریع‌تر و تجربه تمام‌صفحه روی اندروید</div>
+        </div>
+        <button class="button-primary" id="install-btn">نصب</button>
+      </div>
+    </section>
+
+    <!-- Market stats strip -->
+    <section class="section">
+      <div class="stats-grid" id="stats-grid"></div>
+    </section>
+
+    <section class="section">
+      <div class="chip-row" role="tablist" aria-label="فیلتر سیگنال‌ها">
+        <button class="chip-action active" data-filter="all">همه سیگنال‌ها</button>
+        <button class="chip-action" data-filter="buy">خرید</button>
+        <button class="chip-action" data-filter="sell">فروش</button>
+        <button class="chip-action" data-filter="featured">سیگنال ویژه</button>
+      </div>
+      <div id="signal-list"></div>
+    </section>
+
+    <!-- Closed-signal performance -->
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">عملکرد سیگنال‌های بسته‌شده</h2>
+        <span class="body-sm muted">۷ روز اخیر</span>
+      </div>
+      <div id="performance-list"></div>
+    </section>
+  </main>
+
+  <!-- ===== MARKET ===== -->
+  <main class="view" id="view-market">
+    <section class="section">
+      <h1 class="headline-sm" style="margin-bottom:12px">بازار ارزهای دیجیتال</h1>
+      <div class="search-box">
+        <span id="search-icon"></span>
+        <input id="market-search" type="search" placeholder="جستجوی ارز… مثلاً BTC" aria-label="جستجوی ارز">
+      </div>
+      <div id="market-list"></div>
+    </section>
+  </main>
+
+  <!-- ===== ALERTS ===== -->
+  <main class="view" id="view-alerts">
+    <section class="section">
+      <h1 class="headline-sm" style="margin-bottom:12px">هشدارهای فعال</h1>
+      <div class="profile-card">
+        <div class="title-md" style="margin-bottom:10px">ساخت هشدار قیمت</div>
+        <div class="form-row">
+          <label class="form-label" for="alert-coin">ارز</label>
+          <select class="form-input" id="alert-coin"></select>
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="alert-price">قیمت هدف (دلار)</label>
+          <input class="form-input mono" id="alert-price" type="number" inputmode="decimal" min="0" step="any" placeholder="مثلاً 100000">
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="alert-cond">شرط فعال‌سازی</label>
+          <select class="form-input" id="alert-cond">
+            <option value="above">رسیدن به قیمت یا بالاتر</option>
+            <option value="below">رسیدن به قیمت یا پایین‌تر</option>
+          </select>
+        </div>
+        <button class="button-primary button-block" id="alert-create" style="margin-top:6px">فعال‌سازی هشدار</button>
+      </div>
+      <div id="alert-list"></div>
+    </section>
+  </main>
+
+  <!-- ===== COIN DETAIL ===== -->
+  <main class="view" id="view-coin">
+    <section class="section">
+      <button class="button-secondary button-with-icon" id="coin-back" style="margin-bottom:12px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M9 6l6 6-6 6"/></svg>
+        بازگشت به بازار
+      </button>
+      <div id="coin-detail"></div>
+    </section>
+  </main>
+
+  <!-- ===== SAVED ===== -->
+  <main class="view" id="view-saved">
+    <section class="section">
+      <h1 class="headline-sm" style="margin-bottom:12px">سیگنال‌های ذخیره‌شده</h1>
+      <div id="saved-list"></div>
+    </section>
+  </main>
+
+  <!-- ===== PROFILE ===== -->
+  <main class="view" id="view-profile">
+    <section class="section">
+      <h1 class="headline-sm" style="margin-bottom:12px">پروفایل</h1>
+      <div class="profile-card">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="avatar-lg">ن</div>
+          <div>
+            <div class="title-md">کاربر نبض‌کوین</div>
+            <div class="body-sm muted">حساب رایگان · نسخه ۱٫۰٫۰</div>
+          </div>
+        </div>
+      </div>
+      <div class="profile-card">
+        <div class="setting-row">
+          <div><div class="label-lg">حالت تاریک</div><div class="body-sm muted">وضعیت: <span id="theme-state">خاموش</span></div></div>
+          <button class="switch" id="theme-switch" aria-label="حالت تاریک"></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="label-lg">اعلان‌های سیگنال</div><div class="body-sm muted">دریافت هشدار ورود و هدف</div></div>
+          <button class="switch on" id="notif-switch" aria-label="اعلان‌ها"></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="label-lg">زبان و جهت</div><div class="body-sm muted">فارسی · راست‌به‌چپ</div></div>
+          <span class="ind-badge"><span class="v">fa-IR</span></span>
+        </div>
+        <div class="setting-row">
+          <div><div class="label-lg">اشتراک‌گذاری اپ</div><div class="body-sm muted">ارسال لینک نبض‌کوین برای دوستان</div></div>
+          <button class="button-secondary" id="share-btn">اشتراک</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="label-lg">نسخه</div><div class="body-sm muted">نبض‌کوین ۱٫۱٫۰ · PWA + اندروید</div></div>
+          <span class="ind-badge"><span class="v">v1.1.0</span></span>
+        </div>
+      </div>
+      <p class="disclaimer">نبض‌کوین یک ابزار تحلیل بازار است و توصیه سرمایه‌گذاری ارائه نمی‌دهد.<br>معاملات ارز دیجیتال ریسک بالایی دارد؛ پیش از هر تصمیم، مدیریت ریسک را رعایت کنید.</p>
+    </section>
+  </main>
+
+  <!-- Bottom navigation -->
+  <nav class="bottom-nav" aria-label="ناوبری اصلی">
+    <button class="nav-item active" data-tab="home">
+      <span data-icon="home"></span>خانه
+    </button>
+    <button class="nav-item" data-tab="market">
+      <span data-icon="market"></span>بازار
+    </button>
+    <button class="nav-item" data-tab="alerts">
+      <span data-icon="bellNav"></span>هشدارها
+      <span class="nav-badge" id="alert-badge" style="display:none">۰</span>
+    </button>
+    <button class="nav-item" data-tab="saved">
+      <span data-icon="bookmarkNav"></span>ذخیره‌ها
+      <span class="nav-badge" id="saved-badge" style="display:none">۰</span>
+    </button>
+    <button class="nav-item" data-tab="profile">
+      <span data-icon="user"></span>پروفایل
+    </button>
+  </nav>
+</div>
+
+<!-- Bottom sheet: signal detail -->
+<div class="sheet-backdrop" id="sheet-backdrop"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="تحلیل سیگنال">
+  <div class="sheet-handle"></div>
+  <div id="sheet-content"></div>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+  // Inject nav + search icons (kept here so app.js stays logic-only)
+  const ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>',
+    market: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+    bellNav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 9a6 6 0 10-12 0c0 6-2 7-2 7h16s-2-1-2-7M10 20a2 2 0 004 0"/></svg>',
+    bookmarkNav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  };
+  document.querySelectorAll("[data-icon]").forEach(el => el.innerHTML = ICONS[el.dataset.icon]);
+  document.getElementById("search-icon").innerHTML = ICONS.search;
+
+  // Service worker (offline shell) — only on http(s), not file://
+  if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
+</body>
+</html>
